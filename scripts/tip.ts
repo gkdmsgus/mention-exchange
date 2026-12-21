@@ -8,7 +8,8 @@ const tidy = (s: string) =>
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/https?:\/\/\S+/g, "")
     .replace(/[*_#`>\\]/g, "")
-    .replace(/^[\s\-•\d.)|]+/, "")
+    .replace(/^[\s\-•|]+/, "")
+    .replace(/^\d{1,2}[.)]\s+/, "")
     .replace(/\s*\|\s*/g, ", ")
     .replace(/[,\s]+$/, "")
     .replace(/\s+/g, " ")
@@ -22,12 +23,16 @@ const ALSO: Record<string, string[]> = {
 };
 const also = (name: string) => Object.entries(ALSO).flatMap(([k, v]) => (name.startsWith(k) ? v : []));
 
-// 매장 수, 매출, 폐점률 같은 숫자 줄은 힌트로 재미가 없고 AI가 틀리게 말했을 수도 있어 쓰지 않는다.
+// 매장 수 같은 숫자 줄은 힌트로 재미가 없어 다른 문장이 없을 때만 쓰고, 매출과 폐점 이야기는 아예 쓰지 않는다.
+const NEVER = /매출|폐점|만\s*원|논란|위생/;
 const DRY = /매출|점포|가맹점|폐점|창업|\d[\d,]*\s*(개|원|명|만|억|%)/;
+
+// 이름 옆 괄호에 붙은 갈래 말. 이것까지 가리면 엉뚱한 문장이 힌트가 된다.
+const KIND = /^(웹툰|웹소설|드라마|영화|소설|예능|콘텐츠|앱|음악 서비스)$|프랜차이즈|시리즈$|오리지널/;
 
 // "투썸 (Twosome)"처럼 괄호가 붙은 이름은 앞과 괄호 안을 모두 이름으로 본다.
 export const aliases = (name: string) =>
-  [...new Set([name, ...also(name), ...name.split(/[()（）]/)].map((s) => s.trim()).filter((s) => s.length > 1))].sort((a, b) => b.length - a.length);
+  [...new Set([name, ...also(name), name.split(/[(（]/)[0], ...name.split(/[()（）]/).slice(1).filter((s) => !KIND.test(s.trim()))].map((s) => s.trim()).filter((s) => s.length > 1))].sort((a, b) => b.length - a.length);
 
 const letters = (s: string) => s.toLowerCase().replace(/\s/g, "");
 
@@ -40,7 +45,7 @@ export function maskName(text: string, name: string): string {
   return out.replace(/■■■\s*\([^)]{1,40}\)/g, MASK).replace(/(■■■\s*)+/g, (m) => MASK + (/\s$/.test(m) ? " " : ""));
 }
 
-export function findTip(text: string, target: string, others: string[]): string | null {
+export function findTip(text: string, target: string, others: string[], allowDry = false): string | null {
   const names = others.flatMap(aliases).map(letters);
   const own = aliases(target).map(letters);
   const pieces = text.split(/\n+/).flatMap((line) => {
@@ -48,7 +53,7 @@ export function findTip(text: string, target: string, others: string[]): string 
     return t.length <= 110 ? [t] : t.split(/(?<=[.!?])\s+/);
   });
   for (const p of pieces) {
-    if (p.length < 24 || p.length > 110 || DRY.test(p)) continue;
+    if (p.length < 24 || p.length > 110 || NEVER.test(p) || (!allowDry && DRY.test(p))) continue;
     const flat = letters(p);
     if (!own.some((n) => flat.includes(n)) || names.some((n) => !own.includes(n) && flat.includes(n))) continue;
     const masked = maskName(p, target);
