@@ -10,7 +10,8 @@
     "dev": "vite",
     "data": "node scripts/fetch-rounds.ts",
     "test": "node --test test/*.test.ts",
-    "build": "tsc --noEmit && vite build"
+    "build": "tsc --noEmit && vite build && node scripts/pages.ts",
+    "og": "node scripts/og.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

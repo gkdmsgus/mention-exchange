@@ -22,5 +22,19 @@ export function temper(market: Market, round: Round) {
       return { name: s.name, low: Math.min(...p), high: Math.max(...p) };
     })
     .sort((a, b) => b.high / b.low - a.high / a.low)[0];
-  return { steady, swing, calm: byAi[0], moody: byAi[byAi.length - 1], kept: byAi.reduce((n, a) => n + a.kept, 0) / byAi.length };
+  // 맨 먼저 부르는 이름을 가장 자주 바꾼 AI. 기록에 첫 번째 이름이 없는 주는 건너뛴다.
+  const flips = market.ais.map((name, ai) => {
+    const firsts = market.weeks.flatMap((week, w) => {
+      const s = round.stocks.find((s) => s.ranks[ai][w] === 1);
+      return s ? [{ week, name: s.name }] : [];
+    });
+    return { name, firsts, count: firsts.filter((f, i) => i > 0 && f.name !== firsts[i - 1].name).length };
+  }).sort((a, b) => b.count - a.count)[0];
+  // 다시 물을 때 견줄 이름: 9주 동안 많이 나온 순서로 셋
+  const often = [...round.stocks].sort((a, b) => share(b) - share(a)).slice(0, 3).map((s) => s.name);
+  return { steady, swing, flips, often, calm: byAi[0], moody: byAi[byAi.length - 1], kept: byAi.reduce((n, a) => n + a.kept, 0) / byAi.length };
 }
+
+// 한 번 묻고 끝내지 않게, 기록에서 뽑은 이름을 넣어 다시 물을 말을 만든다.
+export const askAgain = (question: string, often: string[]) =>
+  `${question} 다음 이름은 꼭 넣어서 견줘 줘: ${often.join(", ")}. 이름마다 고른 이유와 참고한 곳을 적고, 확실하지 않은 내용은 확실하지 않다고 표시해 줘.`;
