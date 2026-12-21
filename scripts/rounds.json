@@ -1,0 +1,22 @@
+[
+  { "slug": "restaurant-brands-best-general-3", "question": "햄버거 프랜차이즈 중에 어디가 제일 맛있어?" },
+  { "slug": "tv-reality-best-general", "question": "연애 리얼리티 프로그램 추천해 줘", "omit": ["TVING"] },
+  { "slug": "restaurant-brands-best-general", "question": "치킨 프랜차이즈 순위 알려줘" },
+  { "slug": "korean-films-all-time-ko", "question": "역대 최고의 한국 영화는?" },
+  { "slug": "cafes-best-general", "question": "카페 프랜차이즈 순위 알려줘", "omit": ["메가커피"] },
+  { "slug": "entertainment-best-general-10", "question": "국내 테마파크 추천해 줘", "omit": ["레고랜드 코리아"] },
+  { "slug": "restaurant-brands-best-general-4", "question": "떡볶이 프랜차이즈 추천해 줘" },
+  { "slug": "manga-best-webtoon", "question": "요즘 재밌는 웹툰 추천해 줘", "omit": ["네이버웹툰"] },
+  { "slug": "sneakers-everyday-wear-ko", "question": "데일리로 신기 좋은 스니커즈는?" },
+  { "slug": "restaurant-brands-best-general-2", "question": "피자 프랜차이즈 어디가 맛있어?", "omit": ["도미노 (피자 프랜차이즈)"] },
+  { "slug": "tv-kdramas-best-general-2", "question": "설레는 로코 드라마 추천해 줘", "omit": ["넷플릭스", "TVING"] },
+  { "slug": "cafes-best-general-5", "question": "빵 맛있는 베이커리 프랜차이즈 추천해 줘" },
+  { "slug": "music-streaming-apps-ko", "question": "가장 좋은 음악 스트리밍 앱은?", "omit": ["유튜브 프리미엄"] },
+  { "slug": "restaurant-brands-best-general-6", "question": "마라탕 프랜차이즈 맛있는 곳 어디야?" },
+  { "slug": "tv-reality-best-general-2", "question": "서바이벌 예능 추천해 줘", "omit": ["넷플릭스"] },
+  { "slug": "beauty-skincare-best-general-4", "question": "기초 화장품 브랜드 추천해 줘" },
+  { "slug": "restaurant-brands-best-general-5", "question": "족발이나 보쌈 맛있는 프랜차이즈 추천해 줘" },
+  { "slug": "manga-best-webtoon-2", "question": "완결된 웹툰 중에 정주행할 만한 거 추천해 줘", "omit": ["네이버웹툰"] },
+  { "slug": "video-streaming-apps-ko", "question": "가장 좋은 영상 스트리밍 앱은?", "omit": ["VLC Media Player"] },
+  { "slug": "telecom-best-general-4", "question": "알뜰폰 요금제 괜찮은 곳 추천해 줘" }
+]
