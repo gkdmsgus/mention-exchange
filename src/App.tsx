@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { clap } from "./clap.ts";
 import raw from "./data/market.json";
 import { benchmarks, change, dayNumber, OPENING, pct, price, reasons, roundOfDay, SEED, settle, shareText, signed, SLOTS, title, type Market, type Round, type Stock, type Tip } from "./game.ts";
@@ -72,7 +72,7 @@ function Question({ round, onStart }: { round: Round; onStart: () => void }) {
       <p className="logo"><a href={BASE}>언급증권</a></p>
       <h1>“{round.question}”</h1>
       <p className="lead">GenRank.com이 AI 6곳에 {market.weeks.length}주 동안 매주 이 질문을 던졌습니다. 이번 주에 나온 이름이 다음 주에도 나온 비율은 <b>{Math.round(t.kept * 100)}%</b>입니다. 다음 주 답을 맞혀 보세요.</p>
-      <button className="clapper" onClick={onStart}>이 질문으로 한 판 하기</button>
+      <button className="go" onClick={onStart}>이 질문으로 한 판 하기</button>
       <details>
         <summary>게임 없이 기록부터 보기</summary>
         <Lesson round={round} />
@@ -96,19 +96,19 @@ function Door({ round, day, done, onStart, onPractice }: { round: Round | null; 
     <main className="door">
       <p className="logo">언급증권</p>
       <h1>AI한테 물어보면<br />답이 매주 바뀐다</h1>
-      <p className="lead">같은 질문을 AI 6곳에 매주 던진 진짜 기록입니다. 다음 주에 AI가 더 많이 부를 브랜드를 골라 100만 원을 굴려 보세요. 3분이면 끝납니다.</p>
+      <p className="lead">다음 주에 AI가 더 많이 부를 이름을 맞혀 100만 원을 굴려 보세요. AI 6곳의 진짜 답변 기록으로 하는 3분 게임입니다.</p>
       <div className="slate">
         <span>{round ? `${day + 1}일째 장` : "오늘의 장"}</span>
         <strong>{round ? `“${round.question}”` : "자정마다 새 질문이 하나 열립니다"}</strong>
-        <button className="clapper" onClick={onStart}>{done ? "오늘 결과 보기" : "오늘의 장 열기"}</button>
+        <button className="go" onClick={onStart}>{done ? "오늘 결과 보기" : "오늘의 장 열기"}</button>
         {round && <Source round={round} weeks={`${date(market.weeks[0])} ~ ${date(market.weeks[LAST])}`} />}
       </div>
-      <ul className="rules">
-        <li><b>AI가 앞에서 부를수록 비싸집니다.</b> 아무도 안 부르면 1,000원입니다.</li>
-        <li><b>매주 답안지 한 줄이 샙니다.</b> 이름이 가려진 다음 주 AI 답변을 보고 누군지 맞히세요.</li>
-        <li><b>세 종목까지 담고 딱딱이를 치면</b> 한 주가 지나갑니다. 다섯 번이면 끝입니다.</li>
-      </ul>
-      <button className="chalk-link" onClick={onPractice}>다른 질문으로 연습하기</button>
+      <ol className="rules">
+        <li><b>힌트를 읽습니다.</b> 다음 주 AI 답에서 이름만 가린 한 줄입니다.</li>
+        <li><b>오를 종목을 세 개까지 담습니다.</b> AI가 많이, 앞에서 부를수록 비싸집니다.</li>
+        <li><b>한 주를 넘깁니다.</b> 다섯 번 넘기면 끝입니다.</li>
+      </ol>
+      <button className="link" onClick={onPractice}>다른 질문으로 연습하기</button>
       <Shelf title="질문 골라서 하기" rounds={market.rounds.filter((r) => r !== round)} />
     </main>
   );
@@ -119,6 +119,7 @@ function Play({ round, day, onEnd }: { round: Round; day: number | null; onEnd: 
   const [picked, setPicked] = useState<number[]>([]);
   const [history, setHistory] = useState([SEED]);
   const [full, setFull] = useState(false);
+  const [detail, setDetail] = useState(false);
   const news = useRef<HTMLElement>(null);
   const money = history[history.length - 1];
   const tip = round.tips.find((t) => t.week === week + 1);
@@ -140,11 +141,15 @@ function Play({ round, day, onEnd }: { round: Round; day: number | null; onEnd: 
     news.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
 
+  const turn = week - OPENING, turns = LAST - OPENING;
   return (
     <main className="play">
       <header className="ticker">
-        <div><small>{market.weeks[week].slice(0, 4)}년 {date(market.weeks[week])} 주</small><b>{LAST - week}번 남음</b></div>
-        <div className="purse"><small>내 돈</small><b key={week} className={tone(money / SEED - 1)}>{won(money)}</b></div>
+        <div><b>{turns}주 중 {turn + 1}주째</b><ol className="pips" aria-hidden="true">{Array.from({ length: turns }, (_, i) => {
+          const c = i < turn ? history[i + 1] / history[i] - 1 : 0;
+          return <li key={i} className={i < turn ? tone(c) : i === turn ? "now" : undefined} />;
+        })}</ol></div>
+        <div className="purse"><small>내 돈</small><b key={week}>{won(money)}</b></div>
       </header>
       <h1 className="ask">“{round.question}”{day === null && <small> 연습</small>}</h1>
 
@@ -153,16 +158,22 @@ function Play({ round, day, onEnd }: { round: Round; day: number | null; onEnd: 
         {tip && <Leak tip={tip} round={round} />}
       </section>
 
-      <p className="hint">{full ? <strong role="alert">세 종목까지만 담을 수 있습니다. 하나를 빼고 고르세요.</strong> : "담을 종목을 누르세요. 다시 누르면 뺍니다."}</p>
+      <div className="listhead">
+        <h2>다음 주에 오를 종목을 고르세요</h2>
+        <p>{full ? <strong role="alert">세 개까지만 담을 수 있습니다. 하나를 빼고 고르세요.</strong> : "세 개까지 담습니다. AI가 더 많이, 더 앞에서 부르면 오릅니다."}</p>
+        <button className="link" aria-pressed={detail} onClick={() => setDetail(!detail)}>{detail ? "AI별 순서 접기" : "AI별 순서 펼치기"}</button>
+      </div>
       <ol className="board" key={week}>
-        <li className="legend" aria-hidden="true"><span>AI별 추천 순서</span>{SHORT.map((s) => <i key={s}>{s}</i>)}</li>
-        {round.stocks.map((s, i) => <Row key={s.name} stock={s} week={week} held={picked.includes(i)} onPick={() => toggle(i)} />)}
+        {round.stocks.map((s, i) => <Row key={s.name} stock={s} week={week} held={picked.includes(i)} detail={detail} onPick={() => toggle(i)} />)}
       </ol>
       <Source round={round} weeks={date(market.weeks[week])} />
 
       <div className="desk">
-        <p>{picked.length ? picked.map((i) => round.stocks[i].name).join(", ") : "담은 종목 없음"}{picked.length < SLOTS && <small> 빈 칸 {SLOTS - picked.length}개는 현금</small>}</p>
-        <button className="clapper" onClick={next}>딱! 한 주 넘기기</button>
+        <ul aria-label="담은 종목">{Array.from({ length: SLOTS }, (_, n) => {
+          const i = picked[n];
+          return <li key={n} className={i === undefined ? undefined : "full"}>{i === undefined ? "빈 칸" : round.stocks[i].name}</li>;
+        })}</ul>
+        <button className="go" onClick={next}>{turn + 1 === turns ? "마지막 주 결과 보기" : "다음 주로 넘기기"}</button>
       </div>
     </main>
   );
@@ -171,9 +182,9 @@ function Play({ round, day, onEnd }: { round: Round; day: number | null; onEnd: 
 function Leak({ tip, round }: { tip: Tip; round: Round }) {
   return (
     <figure className="leak">
-      <figcaption>유출된 답안지, 다음 주 {market.ais[tip.ai]}</figcaption>
-      <blockquote>{tip.text}</blockquote>
-      {tip.site && <p>이 답변이 참고한 곳: {tip.site}</p>}
+      <figcaption>힌트. 다음 주에 {market.ais[tip.ai]}가 할 말</figcaption>
+      <blockquote>{tip.text.split("■■■").map((s, i) => <Fragment key={i}>{i > 0 && <>{"\u2060"}<span className="blank" role="img" aria-label="가려진 이름">누구?</span>{"\u2060"}</>}{s}</Fragment>)}</blockquote>
+      {tip.site && <p>이 답이 참고한 곳: {tip.site}</p>}
       <Source round={round} weeks={date(market.weeks[tip.week])} />
     </figure>
   );
@@ -194,41 +205,44 @@ function News({ round, week, picked, before, now }: { round: Round; week: number
   const mine = now / before - 1;
   return (
     <div className="report">
-      <p className="mine">이번 주 내 수익 <b className={tone(mine)}>{signed(mine * 100)}</b></p>
-      {leaked && <p>답안지의 주인공은 <b>{round.stocks[leaked.stock].name}</b>. {picked.includes(leaked.stock) ? "맞혔습니다." : "담지 않았습니다."}</p>}
-      <p><b className="up">{best.name} {signed(change(best, week) * 100)}</b> {why(best, week)}</p>
-      {change(worst, week) < 0 && <p><b className="down">{worst.name} {signed(change(worst, week) * 100)}</b> {why(worst, week)}</p>}
+      <p className={`mine ${tone(mine)}`}><small>지난 한 주 내 수익</small><b>{signed(mine * 100)}</b></p>
+      {leaked && <p>힌트의 주인공은 <b>{round.stocks[leaked.stock].name}</b>였습니다. {picked.includes(leaked.stock) ? "맞혔습니다." : "담지 않았습니다."}</p>}
+      <p>가장 오름 <b className="up">{best.name} {signed(change(best, week) * 100)}</b><br />{why(best, week)}</p>
+      {change(worst, week) < 0 && <p>가장 내림 <b className="down">{worst.name} {signed(change(worst, week) * 100)}</b><br />{why(worst, week)}</p>}
     </div>
   );
 }
 
 function Spark({ stock, week }: { stock: Stock; week: number }) {
   const p = Array.from({ length: week + 1 }, (_, w) => price(stock, w));
-  const x = (i: number) => 3 + (i / LAST) * 74, y = (v: number) => 27 - ((v - 1000) / 6000) * 24;
+  // 종목마다 자기 값의 폭에 맞춘다. 거의 안 움직였으면 납작하게 둔다
+  const low = Math.min(...p), span = Math.max(600, Math.max(...p) - low), mid = (Math.max(...p) + low) / 2;
+  const x = (i: number) => 4 + (i / week) * 72, y = (v: number) => 15 - ((v - mid) / span) * 22;
   return (
     <svg className="spark" viewBox="0 0 80 30" aria-hidden="true">
       <polyline points={p.map((v, i) => `${x(i)},${y(v)}`).join(" ")} />
-      <circle cx={x(week)} cy={y(p[week])} r="2.6" />
+      <circle cx={x(week)} cy={y(p[week])} r="3.4" />
     </svg>
   );
 }
 
-function Row({ stock, week, held, onPick }: { stock: Stock; week: number; held: boolean; onPick: () => void }) {
+function Row({ stock, week, held, detail, onPick }: { stock: Stock; week: number; held: boolean; detail: boolean; onPick: () => void }) {
   const c = change(stock, week);
+  const calls = stock.ranks.filter((r) => r[week]).length, firsts = stock.ranks.filter((r) => r[week] === 1).length;
   return (
     <li>
-      <button className="row" aria-pressed={held} onClick={onPick}>
-        <span className="name">{stock.name}</span>
+      <button className={`row ${tone(c)}`} aria-pressed={held} onClick={onPick}>
+        <span className="box" aria-hidden="true" />
+        <span className="name"><b>{stock.name}</b><small>{!calls ? "아무도 안 부름" : firsts === calls ? `AI ${calls}곳이 맨 먼저` : `AI ${calls}곳${firsts ? `, ${firsts}곳은 맨 먼저` : ""}`}</small></span>
         <Spark stock={stock} week={week} />
-        <span className="price">{price(stock, week).toLocaleString("ko-KR")}</span>
-        <span className={`diff ${tone(c)}`}>{signed(c * 100)}</span>
-        <span className="ranks">
+        <span className="price"><b>{price(stock, week).toLocaleString("ko-KR")}원</b><i className="diff">{signed(c * 100)}</i></span>
+        {detail && <span className="ranks">
           {stock.ranks.map((r, ai) => {
             const now = r[week], was = r[week - 1];
             const t = now === was ? "flat" : !was || (now && now < was) ? "up" : "down";
-            return <i key={ai} className={t} aria-label={`${market.ais[ai]} ${now ? `${now}번째` : "언급 없음"}`}>{now || "·"}</i>;
+            return <span key={ai}>{SHORT[ai]} <i className={t}>{now ? `${now}번째` : "없음"}</i></span>;
           })}
-        </span>
+        </span>}
       </button>
     </li>
   );
@@ -270,8 +284,8 @@ function End({ round, day, history, onPractice }: { round: Round; day: number | 
       </dl>
       <p className="best">매주 정답만 골랐다면 {signed(pct(SEED, b.perfect))}였습니다.</p>
       <div className="actions">
-        <button className="clapper" onClick={share}>단톡방에 수익률 보내기</button>
-        <button className="chalk-link" onClick={onPractice}>다른 질문으로 연습하기</button>
+        <button className="go" onClick={share}>단톡방에 수익률 보내기</button>
+        <button className="link" onClick={onPractice}>다른 질문으로 연습하기</button>
       </div>
       <p className="notice" role="status">{notice}</p>
 
@@ -315,7 +329,7 @@ function Lesson({ round }: { round: Round }) {
         <h3>진짜로 고를 거라면 이렇게 다시 물어보세요</h3>
         <p>{market.weeks.length}주 동안 가장 많이 나온 이름 셋을 넣었습니다. 맛이나 품질 순서는 아닙니다.</p>
         <blockquote>{again}</blockquote>
-        <button className="clapper" onClick={copy}>이 질문 복사하기</button>
+        <button className="go" onClick={copy}>이 질문 복사하기</button>
         <p className="notice" role="status">{copied}</p>
       </div>
     </>

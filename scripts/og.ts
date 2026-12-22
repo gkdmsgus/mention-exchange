@@ -18,10 +18,12 @@ mkdirSync("public/og", { recursive: true });
 
 async function draw({ slug, big, small }: (typeof cards)[number]) {
   const page = join(dir, `${slug}.html`);
-  writeFileSync(page, `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Gaegu:wght@700&display=block">
-<style>*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;padding:54px 70px;background:#1d4538;color:#f3efdf;border-bottom:22px solid #a86a35;display:flex;flex-direction:column;justify-content:space-between;font:700 38px/1.3 Gaegu;word-break:keep-all}
-b{font:400 72px/1 "East Sea Dokdo";color:#ffe07d}h1{margin:0;font:400 ${big.length > 20 ? 118 : 140}px/.95 "East Sea Dokdo"}p{margin:0;display:flex;justify-content:space-between}span{color:#b9cbbd}</style>
-<b>언급증권</b><h1>${big}</h1><p>${small}<span>출처: GenRank.com</span></p>`);
+  writeFileSync(page, `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@700;900&display=block">
+<style>*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;background:#f1f2ee;color:#111412;word-break:keep-all;font:700 32px/1.4 "Noto Sans KR";font-variant-numeric:tabular-nums}
+b{position:absolute;left:60px;top:44px;font:400 46px/1 "Black Han Sans"}h1{position:absolute;left:60px;right:60px;top:128px;margin:0;font:400 ${big.length > 20 ? 82 : 98}px/1.14 "Black Han Sans";letter-spacing:-.02em;text-wrap:balance}
+ol{position:absolute;left:0;right:0;bottom:92px;margin:0;padding:0;list-style:none;border-top:6px solid #111412;background:#fff}li{display:flex;align-items:center;gap:24px;padding:12px 60px;border-bottom:2px solid #c9cdc6}li.on{background:#ffe100}i{width:36px;height:36px;border:4px solid #111412;border-radius:6px;background:#fff}.on i{background:#111412}li span{margin-left:auto;font-weight:900}.u{color:#d0101d}.d{color:#0b50d0}.on .u{color:#b00612}
+p{position:absolute;left:0;right:0;bottom:0;margin:0;height:92px;padding:22px 60px;background:#111412;color:#fff;display:flex;justify-content:space-between}p span{color:#ffe100}</style>
+<b>언급증권</b><h1>${big}</h1><ol><li class="on"><i></i>다음 주에 더 많이 불릴 이름<span class="u">오름</span></li><li><i></i>다음 주에 빠질 이름<span class="d">내림</span></li></ol><p>${small}<span>출처: GenRank.com</span></p>`);
   await run(browser!, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1", "--window-size=1200,630", "--virtual-time-budget=6000",
     `--user-data-dir=${join(dir, `p-${slug}`)}`, `--screenshot=${resolve(`public/og/${slug}.png`)}`, pathToFileURL(page).href], { timeout: 45_000 });
 }
